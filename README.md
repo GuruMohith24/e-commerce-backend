@@ -5,11 +5,12 @@
 
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.4.0-6DB33F?style=for-the-badge&logo=spring-boot)
 ![Java](https://img.shields.io/badge/Java-21-ED8B00?style=for-the-badge&logo=openjdk)
+![JWT](https://img.shields.io/badge/JWT-Stateless%20Auth-000000?style=for-the-badge&logo=jsonwebtokens)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-316192?style=for-the-badge&logo=postgresql&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)
 
 A production-ready, enterprise-grade RESTful API for e-commerce operations.  
-Built with modern Java technologies and industry best practices.
+Built with modern Java technologies, Spring Security, and JWT stateless authentication.
 
 [Features](#-features) • [Architecture](#%EF%B8%8F-architecture) • [Quick Start](#-quick-start) • [API Reference](#-api-reference) • [Documentation](#-documentation)
 
@@ -44,7 +45,7 @@ Built with modern Java technologies and industry best practices.
 <td width="50%">
 
 ### 🛒 Order Processing
-- Atomic transaction handling
+- Atomic transaction handling (`@Transactional`)
 - Automatic total calculation
 - Order history by user
 - Price snapshot at purchase time
@@ -52,11 +53,11 @@ Built with modern Java technologies and industry best practices.
 </td>
 <td width="50%">
 
-### 🛡️ Security & Quality
-- Spring Security integration
-- Input validation (Bean Validation)
-- Global exception handling
-- Unit tested with JUnit 5 & Mockito
+### 🛡️ Security & Authentication
+- Stateless JWT (JSON Web Token) authentication
+- Spring Security 6 integration with custom filter chain
+- Role-based authorization & protected endpoints
+- Global exception handling & Bean Validation
 
 </td>
 </tr>
@@ -193,6 +194,16 @@ open http://localhost:8080/swagger-ui.html
 ---
 
 ## 📖 API Reference
+
+### 🔐 Authentication
+
+| Method | Endpoint | Description | Access |
+|--------|----------|-------------|--------|
+| `POST` | `/api/auth/register` | Register a new user account | Public |
+| `POST` | `/api/auth/login` | Authenticate & obtain JWT Bearer Token | Public |
+
+> **Note**: For all protected endpoints (e.g. `/api/orders`), include the header:  
+> `Authorization: Bearer <your_jwt_token>`
 
 ### Products
 
