@@ -78,10 +78,10 @@ This project follows a **Layered Architecture** pattern, ensuring separation of 
                               ▼
 ┌─────────────────────────────────────────────────────────────────┐
 │                     CONTROLLER LAYER                             │
-│  ┌─────────────────┐ ┌─────────────────┐ ┌─────────────────┐    │
-│  │ProductController│ │ OrderController │ │ UserController  │    │
-│  └─────────────────┘ └─────────────────┘ └─────────────────┘    │
-│         • REST endpoints  • Request validation  • DTO mapping   │
+│  ┌──────────────┐ ┌──────────────┐ ┌──────────────┐ ┌─────────┐│
+│  │AuthController│ │ProductCtrl   │ │OrderCtrl     │ │UserCtrl ││
+│  └──────────────┘ └──────────────┘ └──────────────┘ └─────────┘│
+│    • JWT Auth Filter (JwtAuthenticationFilter) • DTO Validation │
 └─────────────────────────────┬───────────────────────────────────┘
                               │
                               ▼
@@ -148,10 +148,13 @@ This project follows a **Layered Architecture** pattern, ensuring separation of 
 | **Framework** | Spring Boot 3.4.0 | Application framework with auto-configuration |
 | **Database** | PostgreSQL | Enterprise-grade relational database |
 | **ORM** | Spring Data JPA | Simplified data access with Hibernate |
-| **Security** | Spring Security | Authentication & password encryption |
+| **Security** | Spring Security 6 | Stateless filter chain, CORS, & BCrypt hashing |
+| **Authentication** | JJWT 0.12.6 | HS256 JWT generation, parsing & validation |
 | **Validation** | Jakarta Bean Validation | Input validation with annotations |
+| **Monitoring** | Spring Boot Actuator | Health check & application metrics |
 | **Documentation** | SpringDoc OpenAPI | Auto-generated Swagger UI |
 | **Testing** | JUnit 5 + Mockito | Unit and integration testing |
+| **CI/CD** | GitHub Actions | Automated Maven build & PostgreSQL 15 testing |
 | **Build** | Maven | Dependency management and build automation |
 
 ---
@@ -168,14 +171,14 @@ This project follows a **Layered Architecture** pattern, ensuring separation of 
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/yourusername/e-commerce-backend.git
+git clone https://github.com/GuruMohith24/e-commerce-backend.git
 cd e-commerce-backend
 
 # 2. Create PostgreSQL database
 psql -U postgres -c "CREATE DATABASE ecommerce_db;"
 
-# 3. Configure database connection (if needed)
-# Edit src/main/resources/application.properties
+# 3. Configure database & JWT settings (if needed)
+# Edit src/main/resources/application.properties (datasource URL, credentials, jwt.secret, jwt.expiration)
 
 # 4. Run the application
 ./mvnw spring-boot:run
@@ -207,45 +210,63 @@ open http://localhost:8080/swagger-ui.html
 
 ### Products
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `GET` | `/api/products` | Get all products (paginated) |
-| `GET` | `/api/products/{id}` | Get product by ID |
-| `POST` | `/api/products` | Create new product |
-| `PUT` | `/api/products/{id}` | Update product |
-| `DELETE` | `/api/products/{id}` | Delete product |
-| `GET` | `/api/products/search?keyword=` | Search products by name |
-| `GET` | `/api/products/filter?minPrice=&maxPrice=` | Filter by price range |
+| Method | Endpoint | Description | Access |
+|--------|----------|-------------|--------|
+| `GET` | `/api/products` | Get all products (paginated) | Public |
+| `GET` | `/api/products/{id}` | Get product by ID | Public |
+| `POST` | `/api/products` | Create new product | Public |
+| `PUT` | `/api/products/{id}` | Update product | Public |
+| `DELETE` | `/api/products/{id}` | Delete product | Public |
+| `GET` | `/api/products/search?keyword=` | Search products by name | Public |
+| `GET` | `/api/products/filter?minPrice=&maxPrice=` | Filter by price range | Public |
 
 ### Users
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `GET` | `/api/users` | Get all users |
-| `GET` | `/api/users/{id}` | Get user by ID |
-| `POST` | `/api/users` | Register new user |
-| `PUT` | `/api/users/{id}` | Update user |
-| `DELETE` | `/api/users/{id}` | Delete user |
+| Method | Endpoint | Description | Access |
+|--------|----------|-------------|--------|
+| `GET` | `/api/users` | Get all users | Protected (JWT) |
+| `GET` | `/api/users/{id}` | Get user by ID | Protected (JWT) |
+| `POST` | `/api/users` | Create new user | Protected (JWT) |
+| `PUT` | `/api/users/{id}` | Update user | Protected (JWT) |
+| `DELETE` | `/api/users/{id}` | Delete user | Protected (JWT) |
 
 ### Orders
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `GET` | `/api/orders` | Get all orders |
-| `GET` | `/api/orders/user/{userId}` | Get orders by user ID |
-| `POST` | `/api/orders` | Create new order |
+| Method | Endpoint | Description | Access |
+|--------|----------|-------------|--------|
+| `GET` | `/api/orders` | Get all orders | Protected (JWT) |
+| `GET` | `/api/orders/user/{userId}` | Get orders by user ID | Protected (JWT) |
+| `POST` | `/api/orders` | Create new order | Protected (JWT) |
 
-### Example Request
+### Example Requests
 
 ```bash
-# Create a new product
-curl -X POST http://localhost:8080/api/products \
+# 1. Register a new user
+curl -X POST http://localhost:8080/api/auth/register \
   -H "Content-Type: application/json" \
   -d '{
-    "name": "Gaming Laptop",
-    "description": "High-performance gaming laptop",
-    "price": 1299.99,
-    "imageUrl": "https://example.com/laptop.jpg"
+    "name": "John Doe",
+    "email": "john@example.com",
+    "password": "password123"
+  }'
+
+# 2. Login to obtain a JWT Bearer token
+curl -X POST http://localhost:8080/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "john@example.com",
+    "password": "password123"
+  }'
+
+# 3. Create a new order using the JWT token
+curl -X POST http://localhost:8080/api/orders \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <your_jwt_token>" \
+  -d '{
+    "userId": 1,
+    "items": [
+      { "productId": 1, "quantity": 2 }
+    ]
   }'
 ```
 
@@ -265,41 +286,52 @@ curl -X POST http://localhost:8080/api/products \
 
 ```
 src/main/java/com/example/e_commerce/
-├── ECommerceApplication.java       # Application entry point
+├── ECommerceApplication.java           # Application entry point
 ├── config/
-│   └── SecurityConfig.java         # Security configuration
+│   └── SecurityConfig.java             # Stateless JWT security & CORS config
 ├── controller/
-│   ├── ProductController.java      # Product REST endpoints
-│   ├── OrderController.java        # Order REST endpoints
-│   └── UserController.java         # User REST endpoints
+│   ├── AuthController.java             # Login & registration endpoints
+│   ├── ProductController.java          # Product REST endpoints
+│   ├── OrderController.java            # Order REST endpoints
+│   └── UserController.java             # User REST endpoints
+├── security/
+│   ├── CustomUserDetails.java          # UserDetails wrapper for User entity
+│   ├── CustomUserDetailsService.java   # Loads user by email from database
+│   └── JwtAuthenticationFilter.java    # Validates Bearer JWT on each request
+├── util/
+│   └── JwtUtil.java                    # JWT token generation & verification
 ├── service/
-│   ├── ProductService.java         # Product business logic
-│   ├── OrderService.java           # Order business logic
-│   └── UserService.java            # User business logic
+│   ├── ProductService.java             # Product business logic
+│   ├── OrderService.java               # Order business logic
+│   └── UserService.java                # User business logic & BCrypt encoding
 ├── repository/
-│   ├── ProductRepository.java      # Product data access
-│   ├── OrderRepository.java        # Order data access
-│   └── UserRepository.java         # User data access
+│   ├── ProductRepository.java          # Product data access
+│   ├── OrderRepository.java            # Order data access
+│   └── UserRepository.java             # User data access (incl. findByEmail)
 ├── model/
-│   ├── Product.java                # Product entity
-│   ├── User.java                   # User entity
-│   ├── Order.java                  # Order entity
-│   └── OrderItem.java              # OrderItem entity
+│   ├── Product.java                    # Product entity
+│   ├── User.java                       # User entity
+│   ├── Order.java                      # Order entity
+│   └── OrderItem.java                  # OrderItem entity
 ├── dto/
-│   ├── ProductRequest.java         # Product input DTO
-│   ├── ProductResponse.java        # Product output DTO
-│   ├── OrderRequest.java           # Order input DTO
-│   ├── OrderResponse.java          # Order output DTO
-│   ├── UserRequest.java            # User input DTO
-│   └── UserResponse.java           # User output DTO
+│   ├── AuthRequest.java                # Login request DTO
+│   ├── AuthResponse.java               # Login response DTO (token, email, message)
+│   ├── ProductRequest.java             # Product input DTO
+│   ├── ProductResponse.java            # Product output DTO
+│   ├── OrderRequest.java               # Order input DTO
+│   ├── OrderResponse.java              # Order output DTO
+│   ├── UserRequest.java                # User input DTO
+│   └── UserResponse.java               # User output DTO
 └── exception/
-    ├── ResourceNotFoundException.java    # Custom 404 exception
-    └── GlobalExceptionHandler.java       # Centralized error handling
+    ├── ResourceNotFoundException.java  # Custom 404 exception
+    └── GlobalExceptionHandler.java     # Centralized error & validation handling
 ```
 
 ---
 
-## 🧪 Testing
+## 🧪 Testing & CI/CD
+
+Unit tests cover the service layer (`ProductServiceTest`, `OrderServiceTest`, `UserServiceTest`) and application context (`ECommerceApplicationTests`). A GitHub Actions workflow (`.github/workflows/maven.yml`) runs `mvn -B package` with JDK 21 and a PostgreSQL 15 service on every push and pull request to `main`.
 
 ```bash
 # Run all tests
