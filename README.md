@@ -14,6 +14,8 @@ Built with modern Java technologies, Spring Security, and JWT stateless authenti
 
 [Features](#-features) • [Architecture](#%EF%B8%8F-architecture) • [Quick Start](#-quick-start) • [API Reference](#-api-reference) • [Documentation](#-documentation)
 
+> **Frontend Repository**: [GuruMohith24/ecommerce-frontend](https://github.com/GuruMohith24/ecommerce-frontend) (React 19, Vite, Responsive Dark-Mode Storefront)
+
 </div>
 
 ---
